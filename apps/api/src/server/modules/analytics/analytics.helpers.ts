@@ -143,6 +143,21 @@ export function getStartDate(days: number): Date {
 }
 
 /**
+ * Truncate a timestamp to the start of its minute (UTC, ISO-8601).
+ *
+ * Analytics cache keys must not embed the exact request time: a key built from
+ * `new Date().toISOString()` is unique per request, so the cache never hits and
+ * the invalidation set grows without bound. Bucketing to the minute keeps keys
+ * stable for every request in the same minute; the 300 s TTL already tolerates
+ * that much staleness.
+ */
+export function bucketToMinute(date: Date = new Date()): string {
+  const bucket = new Date(date);
+  bucket.setUTCSeconds(0, 0);
+  return bucket.toISOString();
+}
+
+/**
  * Calculate percentage with proper rounding
  */
 export function calculatePercentage(value: number, total: number): number {

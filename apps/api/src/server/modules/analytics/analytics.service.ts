@@ -39,6 +39,7 @@ import type {
 } from '@/types/analytics.types';
 import {
   type BrowserBreakdownItem,
+  bucketToMinute,
   type CountryBreakdownItem,
   calculateGrowth,
   calculatePercentage,
@@ -147,7 +148,7 @@ export const AnalyticsService = {
     const cacheKey = CACHE_KEYS.ANALYTICS_TIMESERIES(
       linkId,
       startDate.toISOString(),
-      new Date().toISOString(),
+      bucketToMinute(),
       'day'
     );
 
@@ -258,7 +259,7 @@ export const AnalyticsService = {
       linkId,
       'countries',
       startDate.toISOString(),
-      new Date().toISOString()
+      bucketToMinute()
     );
 
     return withCache(
@@ -355,7 +356,7 @@ export const AnalyticsService = {
       linkId,
       'devices',
       startDate.toISOString(),
-      new Date().toISOString()
+      bucketToMinute()
     );
 
     return withCache(
@@ -453,7 +454,7 @@ export const AnalyticsService = {
       linkId,
       'browsers',
       startDate.toISOString(),
-      new Date().toISOString()
+      bucketToMinute()
     );
 
     return withCache(
@@ -550,7 +551,7 @@ export const AnalyticsService = {
       linkId,
       'referrers',
       startDate.toISOString(),
-      new Date().toISOString()
+      bucketToMinute()
     );
 
     return withCache(

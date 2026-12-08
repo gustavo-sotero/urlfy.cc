@@ -11,6 +11,10 @@
 import { db } from '@urlfy/data';
 import { analyticsEvents, links } from '@urlfy/data/schema';
 import { eq, sql } from 'drizzle-orm';
+import {
+  invalidateTrackedAnalyticsKeys,
+  MAX_INVALIDATION_BATCHES
+} from '@/server/lib/analytics-cache-invalidation';
 import { CACHE_KEYS } from '@/server/lib/cache-keys';
 import { recordMetric } from '@/server/lib/metrics';
 import { drainPendingClicks } from '@/server/lib/realtime-clicks';
@@ -528,23 +532,36 @@ class AnalyticsClickWorker extends WorkerBase<ClickEventStream> {
 
   /**
    * Invalidate analytics cache for a link
-   * Uses a per-link tracking Set instead of SCAN for deterministic O(K) deletion
+   * Uses a per-link tracking Set instead of SCAN for deterministic O(K) deletion.
+   * The Set is drained with SSCAN in bounded batches so the worker never loads
+   * every cached key into memory at once.
    */
   private async invalidateAnalyticsCache(linkId: string): Promise<void> {
     const redis = getRedisClient();
     const trackingKey = CACHE_KEYS.ANALYTICS_KEYS_SET(linkId);
 
     try {
-      // Get all tracked cache keys for this link
-      const keys = (await redis.send('SMEMBERS', [trackingKey])) as string[];
-      if (keys.length > 0) {
-        // Delete all cached analytics data + the tracking set itself
-        await redis.del(...keys, trackingKey);
+      const result = await invalidateTrackedAnalyticsKeys(redis, trackingKey);
+
+      if (result.keysRemoved > 0) {
         this.logger.debug(
           '[AnalyticsClickWorker] Invalidated analytics cache',
           {
             linkId,
-            keysRemoved: keys.length
+            keysRemoved: result.keysRemoved,
+            scannedBatches: result.scannedBatches
+          }
+        );
+      }
+
+      if (result.truncated) {
+        this.logger.warn(
+          '[AnalyticsClickWorker] Analytics cache invalidation hit the batch ceiling',
+          {
+            linkId,
+            keysRemoved: result.keysRemoved,
+            scannedBatches: result.scannedBatches,
+            maxBatches: MAX_INVALIDATION_BATCHES
           }
         );
       }

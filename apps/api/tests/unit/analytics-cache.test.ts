@@ -29,7 +29,7 @@ mock.module('@/server/lib/redis', () => ({
   getRedisClient: () => redisClient
 }));
 
-const { withCache } = await import(
+const { bucketToMinute, withCache } = await import(
   '../../src/server/modules/analytics/analytics.helpers.ts?analytics-cache-test'
 );
 
@@ -44,6 +44,24 @@ beforeEach(() => {
   redisClient.set.mockResolvedValue('OK');
   redisClient.send.mockResolvedValue(1);
   redisClient.expire.mockResolvedValue(1);
+});
+
+describe('bucketToMinute', () => {
+  it('produces the same cache bucket for requests inside the same minute', () => {
+    const first = new Date('2026-12-08T10:15:03.120Z');
+    const second = new Date('2026-12-08T10:15:58.987Z');
+
+    expect(bucketToMinute(first)).toBe('2026-12-08T10:15:00.000Z');
+    expect(bucketToMinute(second)).toBe(bucketToMinute(first));
+  });
+
+  it('moves to the next bucket once the minute changes', () => {
+    const before = new Date('2026-12-08T10:15:59.999Z');
+    const after = new Date('2026-12-08T10:16:00.000Z');
+
+    expect(bucketToMinute(after)).not.toBe(bucketToMinute(before));
+    expect(bucketToMinute(after)).toBe('2026-12-08T10:16:00.000Z');
+  });
 });
 
 describe('analytics cache helper', () => {
