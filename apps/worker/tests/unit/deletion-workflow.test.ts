@@ -21,7 +21,19 @@
  * ═════════════════════════════════════════════════════════════════════
  */
 
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  test
+} from 'bun:test';
+
+/** Real sleep captured before any test replaces it, so afterEach can restore it. */
+const realBunSleep = Bun.sleep;
+
 import { inspect } from 'node:util';
 import * as realDataSchema from '@urlfy/data/schema';
 import * as realAuthSchema from '@urlfy/data/schema/auth';
@@ -386,12 +398,15 @@ mock.module('@/server/services/audit.service', () => ({
 }));
 
 mock.module('@/server/lib/telemetry', () => ({
-  createLogger: mock(() => ({
-    info: mock(() => {}),
-    warn: mock(() => {}),
-    error: mock(() => {}),
-    debug: mock(() => {})
-  })),
+  // Plain no-ops instead of `mock()`: Bun's mock records a stack trace per call,
+  // so a hot logging loop (e.g. WorkerBase's init retry) allocates without bound
+  // and takes the whole test run to tens of GB. Nothing asserts on these.
+  createLogger: () => ({
+    info: () => {},
+    warn: () => {},
+    error: () => {},
+    debug: () => {}
+  }),
   initTelemetry: mock(() => {}),
   shutdownTelemetry: mock(async () => {}),
   configureLogging: mock(async () => {})
@@ -449,7 +464,14 @@ function makeWorker(): TestDeletionWorker {
 
 describe('DeletionWorker.processMessage', () => {
   afterAll(() => {
+    Bun.sleep = realBunSleep;
     mock.restore();
+  });
+
+  afterEach(() => {
+    // Never leave a global no-op sleep behind: other test files in this process
+    // rely on real backoff (a retry loop without it spins and eats all memory).
+    Bun.sleep = realBunSleep;
   });
 
   beforeEach(() => {
@@ -467,7 +489,9 @@ describe('DeletionWorker.processMessage', () => {
     auditLogServiceMock.log.mockReset();
 
     // Keep WorkerBase backoff sleeps from slowing tests if a failure path reaches
-    // the shared retry pipeline.
+    // the shared retry pipeline. Restored in afterEach: leaving this patched leaks
+    // into every other test file in the same process, where a retry loop without
+    // backoff spins forever and allocates without bound.
     Bun.sleep = (() => Promise.resolve()) as unknown as typeof Bun.sleep;
 
     // Re-apply default implementations after mockReset

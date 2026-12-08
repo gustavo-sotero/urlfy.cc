@@ -49,7 +49,9 @@ class TestWorker extends WorkerBase<Record<string, string>> {
   }
 
   protected override getInitializationRetryMs(): number {
-    return 1;
+    // Deliberately slow: a 1 ms retry hammers the logger thousands of times a
+    // second, which is unrealistic and makes any mocked logger balloon.
+    return 25;
   }
 
   /** A generation that no run() owns anymore. */
@@ -72,7 +74,7 @@ describe('WorkerBase lifecycle', () => {
     );
 
     const runPromise = worker.run();
-    await Bun.sleep(20);
+    await Bun.sleep(90);
 
     expect(worker.getStatus().running).toBe(true);
     expect(worker.initializeCalls).toBeGreaterThan(1);
