@@ -261,6 +261,15 @@ export function maskConnectionUrl(url: string | undefined): string {
   }
 }
 
+/**
+ * Masks credentials embedded in an arbitrary message (connection errors often
+ * echo the DSN). `connect failed for redis://user:pass@host:6379` becomes
+ * `connect failed for redis://***@host:6379`.
+ */
+export function scrubConnectionSecrets(message: string): string {
+  return message.replace(/([a-z][a-z0-9+.-]*:\/\/)([^\s/@]+)@/gi, '$1***@');
+}
+
 export function extractDockerMetrics(
   jsonLines: string[],
   pidsByContainer: Record<string, number>,

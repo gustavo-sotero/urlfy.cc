@@ -6,7 +6,8 @@ import {
   extractDockerMetrics,
   formatBytes,
   formatMemoryReport,
-  maskConnectionUrl
+  maskConnectionUrl,
+  scrubConnectionSecrets
 } from './lib/memory-diagnostics';
 
 interface CliOptions {
@@ -44,6 +45,10 @@ function parseArgs(argv: string[]): CliOptions {
   }
 
   return options;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function withTimeout<T>(
@@ -195,7 +200,7 @@ async function collectRedisDiagnostics(): Promise<Record<string, unknown>> {
 
     diagnostics.streams = streams;
   } catch (error) {
-    diagnostics.error = error instanceof Error ? error.message : String(error);
+    diagnostics.error = scrubConnectionSecrets(errorMessage(error));
   }
 
   return diagnostics;
@@ -222,7 +227,7 @@ async function collectPostgresDiagnostics(): Promise<Record<string, unknown>> {
       rows.map((row) => [row.name, row.setting])
     );
   } catch (error) {
-    diagnostics.error = error instanceof Error ? error.message : String(error);
+    diagnostics.error = scrubConnectionSecrets(errorMessage(error));
   }
 
   return diagnostics;
@@ -279,7 +284,7 @@ async function main(): Promise<void> {
       }));
     }
   } catch (error) {
-    containerWarning = error instanceof Error ? error.message : String(error);
+    containerWarning = scrubConnectionSecrets(errorMessage(error));
   }
 
   const [redis, postgres] = await Promise.all([
