@@ -9,6 +9,12 @@ const logger = createLogger('distributed-lock');
 // Keyed by Redis lock key, value is the token written at acquisition time.
 const heldLockTokens = new Map<string, string>();
 
+// Test-only accessor: how many ownership tokens this process still holds.
+// Exposed so a regression in release cleanup is detectable.
+export function getHeldLockCount(): number {
+  return heldLockTokens.size;
+}
+
 // Atomic unlock script: delete only when the lock value matches our token.
 const RELEASE_LOCK_SCRIPT =
   "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
@@ -105,20 +111,24 @@ export async function releaseLock(
       return;
     }
 
-    const result = (await (redisClient ?? getRedis()).send('EVAL', [
-      RELEASE_LOCK_SCRIPT,
-      '1',
-      key,
-      token
-    ])) as number;
+    try {
+      const result = (await (redisClient ?? getRedis()).send('EVAL', [
+        RELEASE_LOCK_SCRIPT,
+        '1',
+        key,
+        token
+      ])) as number;
 
-    if (result === 1) {
-      logger.debug('Lock released', { key });
-    } else {
-      logger.warn('Lock not released (token mismatch or expired)', { key });
+      if (result === 1) {
+        logger.debug('Lock released', { key });
+      } else {
+        logger.warn('Lock not released (token mismatch or expired)', { key });
+      }
+    } finally {
+      // Drop local ownership regardless of the EVAL outcome: a failed release
+      // must not leave the token in this Map forever.
+      heldLockTokens.delete(key);
     }
-
-    heldLockTokens.delete(key);
   } catch (error) {
     logger.error('Error releasing lock', {
       key,

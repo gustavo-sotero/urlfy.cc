@@ -14,6 +14,7 @@ const sendCalls: Array<{ command: string; args: string[] }> = [];
 
 let setResult: 'OK' | null = 'OK';
 let evalResult = 1;
+let evalError: Error | null = null;
 let existsResult = 1;
 let pttlResult = 4200;
 
@@ -35,7 +36,10 @@ const redisMock = {
   send: async (command: string, args: string[]) => {
     sendCalls.push({ command, args });
 
-    if (command === 'EVAL') return evalResult;
+    if (command === 'EVAL') {
+      if (evalError) throw evalError;
+      return evalResult;
+    }
     if (command === 'EXISTS') return existsResult;
 
     return 0;
@@ -57,9 +61,8 @@ mock.module('@urlfy/telemetry', () => ({
   }
 }));
 
-const { acquireLock, getLockTTL, hasLock, releaseLock } = await import(
-  '../distributed-lock'
-);
+const { acquireLock, getHeldLockCount, getLockTTL, hasLock, releaseLock } =
+  await import('../distributed-lock');
 
 describe('distributed-lock', () => {
   beforeEach(() => {
@@ -69,6 +72,7 @@ describe('distributed-lock', () => {
 
     setResult = 'OK';
     evalResult = 1;
+    evalError = null;
     existsResult = 1;
     pttlResult = 4200;
   });
@@ -130,6 +134,18 @@ describe('distributed-lock', () => {
     const evalCall = sendCalls.find((call) => call.command === 'EVAL');
     expect(evalCall).toBeUndefined();
     expect(delCalls).toHaveLength(0);
+  });
+
+  it('drops the held token even when the release EVAL throws', async () => {
+    await acquireLock('lock:release-throws', 5000, 0, 50, redisMock);
+    const before = getHeldLockCount();
+
+    evalError = new Error('redis down');
+
+    await expect(releaseLock('lock:release-throws', redisMock)).rejects.toThrow(
+      'redis down'
+    );
+    expect(getHeldLockCount()).toBe(before - 1);
   });
 
   it('checks lock existence using EXISTS', async () => {
