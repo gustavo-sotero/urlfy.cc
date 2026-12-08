@@ -230,7 +230,9 @@ export function resetCacheMetrics(): void {
  * Process memory snapshot in bytes.
  *
  * A single `process.memoryUsage()` call keeps the four values consistent with
- * each other (the runtime allocates between calls).
+ * each other (the runtime allocates between calls). Each gauge callback takes
+ * its own snapshot, so readings collected at different instants may differ
+ * slightly; only the values within one snapshot are guaranteed consistent.
  */
 export function readMemorySnapshot(): {
   rssBytes: number;
