@@ -42,6 +42,8 @@ services:
     networks:
       - dokploy-network
     restart: 'no'
+    mem_limit: ${MIGRATE_MEM_LIMIT:-384m}
+    memswap_limit: ${MIGRATE_MEM_LIMIT:-384m}
     logging:
       driver: json-file
       options:
@@ -111,6 +113,8 @@ services:
     networks:
       - dokploy-network
     restart: unless-stopped
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    memswap_limit: ${API_MEM_LIMIT:-512m}
     healthcheck:
       # Readiness probe: verifies mandatory traffic dependencies before web
       # depends on this container. Redis degradation is reported without
@@ -184,6 +188,8 @@ services:
     networks:
       - dokploy-network
     restart: unless-stopped
+    mem_limit: ${WEB_MEM_LIMIT:-1024m}
+    memswap_limit: ${WEB_MEM_LIMIT:-1024m}
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:3000/ops/health/ready']
       interval: 30s
@@ -239,6 +245,8 @@ services:
     networks:
       - dokploy-network
     restart: unless-stopped
+    mem_limit: ${WORKER_MEM_LIMIT:-512m}
+    memswap_limit: ${WORKER_MEM_LIMIT:-512m}
     logging:
       driver: json-file
       options:
@@ -259,6 +267,8 @@ services:
     volumes:
       - geoip_data:/app/geoip
     restart: unless-stopped
+    mem_limit: ${GEOIP_MEM_LIMIT:-128m}
+    memswap_limit: ${GEOIP_MEM_LIMIT:-128m}
     logging:
       driver: json-file
       options:
