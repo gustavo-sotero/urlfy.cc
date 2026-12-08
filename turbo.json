@@ -24,6 +24,7 @@
         "TELEMETRY_ENABLED",
         "OTEL_ENABLED",
         "OTEL_DEBUG",
+        "LOG_LEVEL",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "OTEL_SERVICE_NAME",
         "OTEL_SERVICE_VERSION",
@@ -67,6 +68,7 @@
         "TELEMETRY_ENABLED",
         "OTEL_ENABLED",
         "OTEL_DEBUG",
+        "LOG_LEVEL",
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "OTEL_SERVICE_NAME",
         "OTEL_SERVICE_VERSION",
@@ -108,7 +110,8 @@
         "REDIS_URL",
         "BETTER_AUTH_SECRET",
         "JWT_SECRET",
-        "NODE_ENV"
+        "NODE_ENV",
+        "LOG_LEVEL"
       ]
     },
     "test:unit": {
@@ -127,6 +130,7 @@
         "NEXT_PUBLIC_APP_URL",
         "NODE_ENV",
         "SKIP_ENV_VALIDATION",
+        "LOG_LEVEL",
         "ADMIN_GITHUB_ACCOUNT_ID",
         "TRUST_PROXY_PROVIDER",
         "TRUST_PROXY_HOPS"
@@ -148,6 +152,7 @@
         "NEXT_PUBLIC_APP_URL",
         "NODE_ENV",
         "SKIP_ENV_VALIDATION",
+        "LOG_LEVEL",
         "USE_REAL_REDIS",
         "ADMIN_GITHUB_ACCOUNT_ID",
         "TRUST_PROXY_PROVIDER",
@@ -170,6 +175,7 @@
         "NEXT_PUBLIC_APP_URL",
         "NODE_ENV",
         "SKIP_ENV_VALIDATION",
+        "LOG_LEVEL",
         "ADMIN_GITHUB_ACCOUNT_ID",
         "TRUST_PROXY_PROVIDER",
         "TRUST_PROXY_HOPS"
@@ -191,6 +197,7 @@
         "NEXT_PUBLIC_APP_URL",
         "NODE_ENV",
         "SKIP_ENV_VALIDATION",
+        "LOG_LEVEL",
         "ADMIN_GITHUB_ACCOUNT_ID"
       ]
     },

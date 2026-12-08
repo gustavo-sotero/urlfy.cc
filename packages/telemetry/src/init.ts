@@ -7,7 +7,12 @@
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { configure, getConsoleSink, type Sink } from '@logtape/logtape';
+import {
+  configure,
+  getConsoleSink,
+  getJsonLinesFormatter,
+  type Sink
+} from '@logtape/logtape';
 import { getOpenTelemetrySink } from '@logtape/otel';
 import { DEFAULT_REDACT_FIELDS, redactByField } from '@logtape/redaction';
 import {
@@ -553,6 +558,45 @@ const URLFY_REDACT_PATTERNS: (string | RegExp)[] = [
   ...URLFY_REDACT_FIELDS
 ];
 
+const SUPPORTED_LOG_LEVELS = ['debug', 'info', 'warning', 'error'] as const;
+
+export type SupportedLogLevel = (typeof SUPPORTED_LOG_LEVELS)[number];
+
+const LOG_LEVEL_RANK: Record<SupportedLogLevel, number> = {
+  debug: 0,
+  info: 1,
+  warning: 2,
+  error: 3
+};
+
+/**
+ * Resolve the effective application log level from `LOG_LEVEL`.
+ *
+ * Unknown or empty values fall back to `info` so a typo in the deployment env
+ * cannot silence production logging again.
+ */
+export function resolveLogLevel(
+  raw: string | undefined = process.env.LOG_LEVEL
+): SupportedLogLevel {
+  const normalized = raw?.trim().toLowerCase();
+
+  if (
+    normalized !== undefined &&
+    (SUPPORTED_LOG_LEVELS as readonly string[]).includes(normalized)
+  ) {
+    return normalized as SupportedLogLevel;
+  }
+
+  return 'info';
+}
+
+function maxLogLevel(
+  floor: SupportedLogLevel,
+  level: SupportedLogLevel
+): SupportedLogLevel {
+  return LOG_LEVEL_RANK[level] > LOG_LEVEL_RANK[floor] ? level : floor;
+}
+
 /**
  * Configure LogTape logging pipeline.
  *
@@ -577,6 +621,7 @@ export async function configureLogging(): Promise<void> {
   await telemetryStartupPromise;
 
   const isDev = process.env.NODE_ENV === 'development';
+  const logLevel = resolveLogLevel();
   // Use the module-level logProcessorConfigured flag rather than re-reading env vars.
   // This accurately reflects whether the OTel log pipeline was set up in initTelemetry().
   const telemetryActive = logProcessorConfigured;
@@ -594,19 +639,23 @@ export async function configureLogging(): Promise<void> {
     });
   }
 
-  if (isDev) {
-    // Console sink with field-based PII redaction for development output
-    sinks.console = redactByField(getConsoleSink(), {
-      fieldPatterns: URLFY_REDACT_PATTERNS,
-      action: () => '[REDACTED]'
-    });
-  }
+  // Console sink is installed in every environment: without OTel, `docker logs`
+  // is the only forensic trail available (the 2026-12-08 incident had none).
+  // Production emits JSON lines so log collectors can parse stdout directly.
+  const consoleSink = isDev
+    ? getConsoleSink()
+    : getConsoleSink({ formatter: getJsonLinesFormatter() });
+
+  sinks.console = redactByField(consoleSink, {
+    fieldPatterns: URLFY_REDACT_PATTERNS,
+    action: () => '[REDACTED]'
+  });
 
   // Determine available sink names
   const appSinks = Object.keys(sinks);
 
   if (appSinks.length === 0) {
-    // Production without telemetry — no sinks, logging is effectively noop.
+    // Defensive guard: should be unreachable while the console sink exists.
     loggingConfigured = true;
     writeBootstrap('warn', 'No logging sinks available', {
       telemetryActive,
@@ -623,13 +672,14 @@ export async function configureLogging(): Promise<void> {
         {
           category: ['urlfy'],
           sinks: appSinks,
-          lowestLevel: isDev ? 'debug' : 'info'
+          lowestLevel: logLevel
         },
-        // Drizzle ORM query logging (uses its own default category)
+        // Drizzle ORM query logging (uses its own default category).
+        // Query logs stay quiet unless the operator explicitly asks for them.
         {
           category: ['drizzle-orm'],
           sinks: appSinks,
-          lowestLevel: isDev ? 'debug' : 'warning'
+          lowestLevel: maxLogLevel('warning', logLevel)
         },
         // LogTape meta logger — for debugging LogTape itself
         {
@@ -646,7 +696,8 @@ export async function configureLogging(): Promise<void> {
     writeBootstrap('info', 'LogTape logging configured', {
       sinks: appSinks,
       telemetryActive,
-      isDev
+      isDev,
+      logLevel
     });
 
     if (telemetryActive) {

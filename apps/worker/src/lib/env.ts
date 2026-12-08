@@ -41,6 +41,8 @@ const envSchema = z.object({
     .string()
     .default('false')
     .transform((val) => val === 'true'),
+  // Minimum level for the urlfy and drizzle-orm loggers (see @urlfy/telemetry)
+  LOG_LEVEL: z.enum(['debug', 'info', 'warning', 'error']).default('info'),
 
   // GeoIP (Credential-free auto-download)
   GEOIP_DB_PATH: z.string().default('/app/geoip/GeoLite2-City.mmdb'),

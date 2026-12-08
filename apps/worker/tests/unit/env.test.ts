@@ -35,4 +35,30 @@ describe('worker env validation', () => {
       'INTERNAL_API_SECRET contains a build-time placeholder value'
     );
   });
+
+  test('defaults LOG_LEVEL to info', async () => {
+    mutableEnv.NODE_ENV = 'test';
+    mutableEnv.DATABASE_URL =
+      'postgresql://urlfy_test:urlfy_test_pass@localhost:5432/urlfy_test';
+    delete mutableEnv.LOG_LEVEL;
+
+    const { validateEnv: validateFreshEnv } = await import(
+      '../../src/lib/env?log-level-default'
+    );
+
+    expect(validateFreshEnv().LOG_LEVEL).toBe('info');
+  });
+
+  test('rejects an invalid LOG_LEVEL', async () => {
+    mutableEnv.NODE_ENV = 'test';
+    mutableEnv.DATABASE_URL =
+      'postgresql://urlfy_test:urlfy_test_pass@localhost:5432/urlfy_test';
+    mutableEnv.LOG_LEVEL = 'verbose';
+
+    const { validateEnv: validateFreshEnv } = await import(
+      '../../src/lib/env?log-level-invalid'
+    );
+
+    expect(() => validateFreshEnv()).toThrow();
+  });
 });

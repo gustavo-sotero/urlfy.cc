@@ -41,7 +41,8 @@ mock.module('@logtape/logtape', () => ({
   }),
   configure: async () => {},
   reset: async () => {},
-  getConsoleSink: () => () => {}
+  getConsoleSink: () => () => {},
+  getJsonLinesFormatter: () => () => ''
 }));
 
 mock.module('@logtape/otel', () => ({

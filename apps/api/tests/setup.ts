@@ -101,6 +101,7 @@ mock.module('@logtape/logtape', () => ({
   configure: async () => {},
   reset: async () => {},
   getConsoleSink: () => () => {},
+  getJsonLinesFormatter: () => () => '',
   // @logtape/elysia >= 2.3 imports this for request-scoped log context.
   withContext: <T>(_context: Record<string, unknown>, callback: () => T): T =>
     callback()
