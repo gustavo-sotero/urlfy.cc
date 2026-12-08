@@ -67,9 +67,12 @@ mock.module('@urlfy/telemetry', () => ({
   })
 }));
 
+let readerOpenCalls = 0;
+
 mock.module('@maxmind/geoip2-node', () => ({
   Reader: {
     open: async (_path: string) => {
+      readerOpenCalls += 1;
       throw new Error('stub — no real DB in unit tests');
     }
   }
@@ -143,6 +146,28 @@ describe('getGeoIPReader', () => {
     // @maxmind/geoip2-node is mocked to throw above
     const reader = await getGeoIPReader();
     expect(reader).toBeNull();
+  });
+
+  it('memoizes a failed open instead of re-reading the MMDB on every call', async () => {
+    const saved = process.env.GEOIP_DB_PATH;
+    process.env.GEOIP_DB_PATH = '/nonexistent/db.mmdb';
+    const callsBefore = readerOpenCalls;
+
+    // Fresh module instance so the memo starts empty.
+    const freshModulePath = '../index?geoip-open-memo';
+    const fresh = (await import(freshModulePath)) as typeof import('../index');
+
+    expect(await fresh.getGeoIPReader()).toBeNull();
+    expect(await fresh.getGeoIPReader()).toBeNull();
+    expect(await fresh.getGeoIPReader()).toBeNull();
+
+    expect(readerOpenCalls - callsBefore).toBe(1);
+
+    if (saved !== undefined) {
+      process.env.GEOIP_DB_PATH = saved;
+    } else {
+      delete process.env.GEOIP_DB_PATH;
+    }
   });
 });
 

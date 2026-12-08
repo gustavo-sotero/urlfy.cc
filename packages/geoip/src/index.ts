@@ -19,6 +19,13 @@ const logger = createLogger('geoip');
 // Singleton reader — one per process, reset on init failure
 let readerInstance: ReaderModel | null = null;
 
+// A failed open is memoized for this window so a missing/corrupt MMDB does not
+// re-read the whole file (tens of MB) on every lookup. 300 s keeps recovery
+// prompt once the volume/file is fixed without log spam in between.
+const GEOIP_OPEN_RETRY_MS = 300_000;
+
+let openFailedAt: number | null = null;
+
 /**
  * Open (or return the cached) MaxMind GeoLite2 reader.
  * Reads GEOIP_DB_PATH from process.env at call time so that tests can override
@@ -34,14 +41,25 @@ export async function getGeoIPReader(): Promise<ReaderModel | null> {
     return null;
   }
 
+  if (
+    openFailedAt !== null &&
+    Date.now() - openFailedAt < GEOIP_OPEN_RETRY_MS
+  ) {
+    return null;
+  }
+
   try {
     readerInstance = await Reader.open(dbPath);
+    openFailedAt = null;
     logger.info('GeoIP reader initialized', { dbPath });
     return readerInstance;
   } catch (error) {
-    logger.error('Failed to open GeoIP database', {
+    openFailedAt = Date.now();
+    // Logged once per retry window: the memo above suppresses repeats.
+    logger.error('Failed to open GeoIP database; will retry later', {
       error: error instanceof Error ? error.message : 'Unknown error',
-      dbPath
+      dbPath,
+      retryInMs: GEOIP_OPEN_RETRY_MS
     });
     return null;
   }
