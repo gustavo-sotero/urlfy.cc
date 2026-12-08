@@ -69,6 +69,7 @@
     "type-check": "turbo run type-check --concurrency=6",
     "format": "bunx biome format . --write",
     "validate:catalog": "bun run scripts/validate-workspace-catalog.ts",
+    "validate:compose-memory": "bun run scripts/validate-compose-memory-limits.ts",
     "diagnose:memory": "bun run scripts/diagnose-memory.ts",
     "openapi:generate": "bun --cwd apps/api ./scripts/export-openapi.ts --write",
     "openapi:check": "bun --cwd apps/api ./scripts/export-openapi.ts --check",

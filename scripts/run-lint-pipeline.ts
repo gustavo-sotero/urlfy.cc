@@ -6,6 +6,7 @@ const lintSteps = [
   ['bun', 'run', 'scripts/validate-module-boundaries.ts'],
   ['bun', 'run', 'scripts/validate-proxy-headers.ts'],
   ['bun', 'run', 'scripts/validate-deployment-env-contract.ts'],
+  ['bun', 'run', 'validate:compose-memory'],
   ['bun', 'run', 'contracts:check']
 ] as const;
 
