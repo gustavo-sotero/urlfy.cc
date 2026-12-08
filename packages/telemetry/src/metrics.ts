@@ -225,3 +225,82 @@ export function recordRedirectMetrics(m: {
 export function resetCacheMetrics(): void {
   cacheMetricsTracker.reset();
 }
+
+/**
+ * Process memory snapshot in bytes.
+ *
+ * A single `process.memoryUsage()` call keeps the four values consistent with
+ * each other (the runtime allocates between calls).
+ */
+export function readMemorySnapshot(): {
+  rssBytes: number;
+  heapUsedBytes: number;
+  heapTotalBytes: number;
+  externalBytes: number;
+} {
+  const usage = process.memoryUsage();
+
+  return {
+    rssBytes: usage.rss,
+    heapUsedBytes: usage.heapUsed,
+    heapTotalBytes: usage.heapTotal,
+    externalBytes: usage.external
+  };
+}
+
+/**
+ * Resident set size of the process (bytes).
+ */
+export const processRss = meter.createObservableGauge('process.memory.rss', {
+  description: 'Resident set size of the process',
+  unit: 'By'
+});
+
+processRss.addCallback((result) => {
+  result.observe(readMemorySnapshot().rssBytes, {});
+});
+
+/**
+ * Heap memory currently used by the process (bytes).
+ */
+export const processHeapUsed = meter.createObservableGauge(
+  'process.memory.heap_used',
+  {
+    description: 'Heap memory used by the process',
+    unit: 'By'
+  }
+);
+
+processHeapUsed.addCallback((result) => {
+  result.observe(readMemorySnapshot().heapUsedBytes, {});
+});
+
+/**
+ * Heap memory reserved by the runtime (bytes).
+ */
+export const processHeapTotal = meter.createObservableGauge(
+  'process.memory.heap_total',
+  {
+    description: 'Heap memory reserved by the runtime',
+    unit: 'By'
+  }
+);
+
+processHeapTotal.addCallback((result) => {
+  result.observe(readMemorySnapshot().heapTotalBytes, {});
+});
+
+/**
+ * Memory held by native objects bound to the runtime (bytes).
+ */
+export const processExternal = meter.createObservableGauge(
+  'process.memory.external',
+  {
+    description: 'Memory held by native objects bound to the runtime',
+    unit: 'By'
+  }
+);
+
+processExternal.addCallback((result) => {
+  result.observe(readMemorySnapshot().externalBytes, {});
+});

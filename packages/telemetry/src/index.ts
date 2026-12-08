@@ -27,6 +27,12 @@ export {
   cacheHits,
   cacheMisses,
   circuitBreakerTrips,
+  // Process memory gauges
+  processExternal,
+  processHeapTotal,
+  processHeapUsed,
+  processRss,
+  readMemorySnapshot,
   // Helper functions
   recordCacheHit,
   recordCacheMiss,
