@@ -12,7 +12,11 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { REDIRECT_RATE_LIMIT_CONFIG } from '@urlfy/contracts';
-import { createLogger, fireAndForget } from '@urlfy/telemetry';
+import {
+  analyticsDropped,
+  createBoundedDispatcher,
+  createLogger
+} from '@urlfy/telemetry';
 import { cookies } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { getClientIp } from '@/server/lib/ip';
@@ -29,6 +33,51 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const logger = createLogger('redirect-handler');
+
+/**
+ * Ceiling on concurrent analytics promises per process.
+ *
+ * Click analytics is best-effort by design: under overload dropping an event
+ * (counted and logged) is preferable to retaining one `NextRequest` per click.
+ */
+const ANALYTICS_INFLIGHT_LIMIT = 64;
+
+const ANALYTICS_DROP_LOG_INTERVAL_MS = 10_000;
+
+let lastDropLogAt = 0;
+
+function logDropRateLimited(label: string, onLog?: () => void): void {
+  onLog?.();
+
+  const now = Date.now();
+  if (now - lastDropLogAt < ANALYTICS_DROP_LOG_INTERVAL_MS) return;
+
+  lastDropLogAt = now;
+  logger.warn('Redirect side effect dropped at in-flight ceiling', {
+    event: 'redirect.side_effect.dropped',
+    label,
+    limit: ANALYTICS_INFLIGHT_LIMIT
+  });
+}
+
+const analyticsDispatch = createBoundedDispatcher({
+  name: 'redirect-analytics',
+  maxInFlight: ANALYTICS_INFLIGHT_LIMIT,
+  onDrop: (label) =>
+    logDropRateLimited(label, () =>
+      analyticsDropped.add(1, { reason: 'inflight_limit' })
+    )
+});
+
+/**
+ * RPS tracking gets its own budget so metric drops never compete with (or
+ * get counted as) dropped click analytics.
+ */
+const rpsMetricsDispatch = createBoundedDispatcher({
+  name: 'redirect-rps-metrics',
+  maxInFlight: ANALYTICS_INFLIGHT_LIMIT,
+  onDrop: (label) => logDropRateLimited(label)
+});
 
 /** Public app base URL for user-facing redirects */
 function getPublicBaseUrl(): string {
@@ -192,7 +241,7 @@ function dispatchAnalytics(
   linkId: string,
   pendingClickReserved: boolean
 ): void {
-  fireAndForget(
+  analyticsDispatch.dispatch(
     'analytics-emit',
     async () => {
       try {
@@ -266,9 +315,13 @@ export async function GET(
     }
 
     // ── 3. Track RPS metrics (non-blocking) ──────────────────────
-    fireAndForget('rps-metrics', () => MetricsService.trackRequest(), {
-      shortCode: code
-    });
+    rpsMetricsDispatch.dispatch(
+      'rps-metrics',
+      () => MetricsService.trackRequest(),
+      {
+        shortCode: code
+      }
+    );
 
     // ── 4. Resolve link (cache-first → DB fallback) ──────────────
     const result = await redirectService.resolve({

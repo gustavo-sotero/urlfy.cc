@@ -4,7 +4,13 @@
  */
 
 // Non-blocking side-effect helper
-export { fireAndForget } from './fire-and-forget';
+export {
+  type BoundedDispatcher,
+  type BoundedDispatcherOptions,
+  type BoundedDispatcherStats,
+  createBoundedDispatcher,
+  fireAndForget
+} from './fire-and-forget';
 // SDK lifecycle
 export { configureLogging, initTelemetry, shutdownTelemetry } from './init';
 // IP extraction utilities (shared across API and web runtimes)
@@ -23,6 +29,7 @@ export type { LogContext, Logger } from './logger';
 export { createLogger, redactLogContext } from './logger';
 // Metrics
 export {
+  analyticsDropped,
   cacheHitRate,
   cacheHits,
   cacheMisses,

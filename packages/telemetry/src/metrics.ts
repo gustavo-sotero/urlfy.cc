@@ -304,3 +304,15 @@ export const processExternal = meter.createObservableGauge(
 processExternal.addCallback((result) => {
   result.observe(readMemorySnapshot().externalBytes, {});
 });
+
+/**
+ * Analytics events dropped because the redirect path hit its in-flight ceiling.
+ * A growing rate here means click counts are being under-reported on purpose.
+ */
+export const analyticsDropped = meter.createCounter(
+  'redirect.analytics.dropped',
+  {
+    description: 'Analytics events dropped before dispatch',
+    unit: '1'
+  }
+);
