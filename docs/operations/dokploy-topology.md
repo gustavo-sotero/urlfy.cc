@@ -1,5 +1,18 @@
 # Dokploy Production Topology
 
+## 0. Estado atual (2026-12-08)
+
+Produção **hoje** roda `docker/docker-compose.prod.yml` como um serviço **Compose** do Dokploy
+(build no próprio host, `docker compose up -d`), com Redis e PostgreSQL em templates externos.
+Os limites de memória por serviço e o runbook operacional vivem em
+`docs/operations/memory-runbook.md`.
+
+O restante deste documento descreve o **alvo** (imagens GHCR, stacks Swarm, `update`/`deploy`
+via API do Dokploy, `deploy.yml` após release tag) — ainda **não ativo**. Não use as seções
+abaixo como instrução de operação enquanto o cabeçalho não mudar.
+
+---
+
 > Reference for provisioning and configuring Dokploy Applications that back the `deploy.yml` CI/CD pipeline.
 >
 > **Keep this document in sync with env-schema changes in `apps/*/src/lib/env.ts`.**
