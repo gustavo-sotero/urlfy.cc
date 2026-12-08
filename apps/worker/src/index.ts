@@ -29,6 +29,12 @@ let isExiting = false;
 
 const WORKER_RESTART_DELAY_MS = 5000;
 const MAX_CONSECUTIVE_RESTARTS = 5;
+/**
+ * A worker run that survived this long before crashing is not part of a crash
+ * loop; the restart budget is reset so sporadic long-lived failures never
+ * accumulate into a fatal exit.
+ */
+const HEALTHY_RUN_THRESHOLD_MS = 60_000;
 
 async function exitWithTelemetryFlush(
   code: number,
@@ -124,11 +130,20 @@ async function main() {
         let restartCount = 0;
 
         while (!isExiting) {
+          const attemptStartedAt = Date.now();
+
           try {
             await instance.run();
             // run() returned cleanly — only happens on graceful stop.
             break;
           } catch (error) {
+            // A worker that stayed healthy for over a minute before failing is
+            // a new incident, not a crash loop: reset the restart budget so a
+            // long-lived process is not killed after five sporadic failures.
+            if (Date.now() - attemptStartedAt > HEALTHY_RUN_THRESHOLD_MS) {
+              restartCount = 0;
+            }
+
             restartCount++;
             logger.error(
               `[Main] ${name} worker crashed (attempt ${restartCount})`,

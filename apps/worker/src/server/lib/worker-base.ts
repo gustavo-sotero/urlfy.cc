@@ -58,6 +58,12 @@ export abstract class WorkerBase<T = Record<string, string>> {
   protected readonly logger: Logger;
   protected running = false;
   protected gcRunning = false;
+  /**
+   * Monotonic run generation. `stop()` bumps it so garbage-collector loops and
+   * main loops started by an older `run()` observe a stale generation and exit
+   * instead of resuming alongside a restarted worker.
+   */
+  protected runGeneration = 0;
 
   constructor(config: WorkerConfig) {
     this.config = {
@@ -138,70 +144,80 @@ export abstract class WorkerBase<T = Record<string, string>> {
       return;
     }
 
+    const generation = ++this.runGeneration;
     this.running = true;
     this.setupGracefulShutdown();
 
-    // Retry initialization until Redis becomes available or shutdown is requested.
-    while (this.running) {
-      try {
-        await this.initialize();
-        break;
-      } catch (error) {
-        const retryInMs = this.getInitializationRetryMs();
-        this.logger.warn('[WorkerBase] Initialization failed; retrying', {
-          error: error instanceof Error ? error.message : String(error),
-          retryInMs
-        });
-        await Bun.sleep(retryInMs);
-      }
-    }
-
-    if (!this.running) {
-      this.logger.info('[WorkerBase] Worker stopped before initialization');
-      return;
-    }
-
-    this.logger.info('[WorkerBase] Worker started', {
-      stream: this.config.stream,
-      group: this.config.group,
-      consumer: this.config.consumer
-    });
-
-    // Start GC loop if enabled
-    if (this.config.enableGC) {
-      this.runGarbageCollector().catch((error) => {
-        this.logger.error('[WorkerBase] GC loop crashed', {
-          error: error instanceof Error ? error.message : String(error)
-        });
-      });
-    }
-
-    // Main processing loop
-    while (this.running) {
-      try {
-        const redisStream = this.getRedisStream();
-        const results = await redisStream.readGroup<T>(
-          this.config.group,
-          this.config.consumer,
-          [this.config.stream],
-          this.config.batchSize,
-          this.config.blockMs
-        );
-
-        for (const result of results) {
-          await this.processBatch(result.messages);
+    try {
+      // Retry initialization until Redis becomes available or shutdown is requested.
+      while (this.running && generation === this.runGeneration) {
+        try {
+          await this.initialize();
+          break;
+        } catch (error) {
+          const retryInMs = this.getInitializationRetryMs();
+          this.logger.warn('[WorkerBase] Initialization failed; retrying', {
+            error: error instanceof Error ? error.message : String(error),
+            retryInMs
+          });
+          await Bun.sleep(retryInMs);
         }
-      } catch (error) {
-        this.logger.error('[WorkerBase] Error in main loop', {
-          error: error instanceof Error ? error.message : String(error)
-        });
-
-        // Backoff on error to avoid tight loop
-        await Bun.sleep(1000);
       }
-    }
 
-    this.logger.info('[WorkerBase] Worker stopped');
+      if (!this.running || generation !== this.runGeneration) {
+        this.logger.info('[WorkerBase] Worker stopped before initialization');
+        return;
+      }
+
+      this.logger.info('[WorkerBase] Worker started', {
+        stream: this.config.stream,
+        group: this.config.group,
+        consumer: this.config.consumer
+      });
+
+      // Start GC loop if enabled
+      if (this.config.enableGC) {
+        this.runGarbageCollector(generation).catch((error) => {
+          this.logger.error('[WorkerBase] GC loop crashed', {
+            error: error instanceof Error ? error.message : String(error)
+          });
+        });
+      }
+
+      // Main processing loop
+      while (this.running && generation === this.runGeneration) {
+        try {
+          const redisStream = this.getRedisStream();
+          const results = await redisStream.readGroup<T>(
+            this.config.group,
+            this.config.consumer,
+            [this.config.stream],
+            this.config.batchSize,
+            this.config.blockMs
+          );
+
+          for (const result of results) {
+            await this.processBatch(result.messages);
+          }
+        } catch (error) {
+          this.logger.error('[WorkerBase] Error in main loop', {
+            error: error instanceof Error ? error.message : String(error)
+          });
+
+          // Backoff on error to avoid tight loop
+          await Bun.sleep(1000);
+        }
+      }
+    } finally {
+      // Reset lifecycle flags so a restart is possible. Guard on the generation
+      // so an older run() cannot clobber a newer one that already started.
+      if (generation === this.runGeneration) {
+        this.running = false;
+        this.gcRunning = false;
+      }
+
+      this.logger.info('[WorkerBase] Worker stopped', { generation });
+    }
   }
 
   /**
@@ -371,8 +387,13 @@ export abstract class WorkerBase<T = Record<string, string>> {
 
   /**
    * Garbage collector - claims messages from dead consumers
+   *
+   * @param generation run generation that owns this loop; stale loops exit as
+   *   soon as a restart bumps `runGeneration`.
    */
-  async runGarbageCollector(): Promise<void> {
+  async runGarbageCollector(generation = this.runGeneration): Promise<void> {
+    if (generation !== this.runGeneration) return;
+
     if (this.gcRunning) {
       this.logger.warn('[WorkerBase] GC already running');
       return;
@@ -385,11 +406,22 @@ export abstract class WorkerBase<T = Record<string, string>> {
       minIdleMs: this.config.gcMinIdleMs
     });
 
-    while (this.running && this.gcRunning) {
+    while (
+      this.running &&
+      this.gcRunning &&
+      generation === this.runGeneration
+    ) {
       try {
         await Bun.sleep(this.config.gcIntervalMs);
 
-        if (!this.running) break;
+        // A restart (or shutdown) during the sleep invalidates this loop.
+        if (
+          !this.running ||
+          generation !== this.runGeneration ||
+          !this.gcRunning
+        ) {
+          break;
+        }
 
         let cursor = '0-0';
         let claimedCount = 0;
@@ -415,7 +447,11 @@ export abstract class WorkerBase<T = Record<string, string>> {
             await this.processBatch(messages);
             claimedCount += messages.length;
           }
-        } while (cursor !== '0-0' && this.running);
+        } while (
+          cursor !== '0-0' &&
+          this.running &&
+          generation === this.runGeneration
+        );
 
         if (claimedCount > 0) {
           this.logger.info('[WorkerBase] GC cycle completed', {
@@ -495,6 +531,9 @@ export abstract class WorkerBase<T = Record<string, string>> {
 
     this.logger.info('[WorkerBase] Stopping worker...');
 
+    // Invalidate any in-flight run()/GC loop: they compare their generation
+    // against this counter and exit instead of resuming after a restart.
+    this.runGeneration++;
     this.running = false;
     this.gcRunning = false;
 
