@@ -6,6 +6,8 @@
       "name": "urlfy.cc",
       "dependencies": {
         "@opentelemetry/otlp-transformer": "^0.222.0",
+        "@urlfy/cache": "workspace:*",
+        "@urlfy/data": "workspace:*",
         "drizzle-orm": "^0.45.2",
       },
       "devDependencies": {

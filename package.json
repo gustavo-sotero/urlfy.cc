@@ -69,6 +69,7 @@
     "type-check": "turbo run type-check --concurrency=6",
     "format": "bunx biome format . --write",
     "validate:catalog": "bun run scripts/validate-workspace-catalog.ts",
+    "diagnose:memory": "bun run scripts/diagnose-memory.ts",
     "openapi:generate": "bun --cwd apps/api ./scripts/export-openapi.ts --write",
     "openapi:check": "bun --cwd apps/api ./scripts/export-openapi.ts --check",
     "contracts:generate": "bun run openapi:generate && bun run scripts/generate-api-contracts.ts --write",
@@ -110,6 +111,8 @@
   },
   "dependencies": {
     "@opentelemetry/otlp-transformer": "^0.222.0",
+    "@urlfy/cache": "workspace:*",
+    "@urlfy/data": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
