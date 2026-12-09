@@ -121,7 +121,7 @@ const DANGEROUS_PATTERNS: Array<{
     migrationClass: 'C'
   },
   {
-    pattern: /NOT\s+NULL(?!\s+DEFAULT)/i,
+    pattern: /(?<!\b(?:IS|DROP)\s+)\bNOT\s+NULL(?!\s+DEFAULT)/i,
     severity: 'warning',
     message:
       'Adding NOT NULL constraint without DEFAULT — Class C (incompatible): will fail if existing rows have NULL values',
