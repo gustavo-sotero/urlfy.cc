@@ -30,6 +30,8 @@ export const user = pgTable(
     linksCount: integer('links_count').default(0).notNull(),
     bannedAt: timestamp('banned_at'),
     bannedReason: text('banned_reason'),
+    /** Better Auth admin `banReason` additional field (declared in auth-config). */
+    banReason: text('ban_reason'),
     deletedAt: timestamp('deleted_at'),
     lastLoginMethod: text('last_login_method'),
     locale: text('locale').default('en')
@@ -74,19 +76,18 @@ export const account = pgTable(
   {
     id: text('id').primaryKey(),
     /**
-     * Identity namespace introduced by Better Auth 1.7. Accounts are keyed by
-     * (issuer, accountId) with a unique compound index. Under Better Auth 1.7
-     * provider-scoped identity, credential accounts use the local namespace
-     * `local:credential` and OAuth accounts use the deterministic namespace
-     * `local:oauth:<providerId>` (see schema/account-identity.ts).
+     * Identity namespace from Better Auth 1.7.0–1.7.2 only. Better Auth
+     * 1.7.3+ removed the column and keys accounts by (providerId, accountId)
+     * again, so new rows written by the library leave it NULL.
      *
-     * Migration note: the column was added nullable by migration 0007, and
-     * rows populated before the issuer feature are backfilled by the
-     * versioned account-issuer backfill script (executed by scripts/migrate.ts
-     * between the generated migrations); migration 0008 then enforces this
-     * NOT NULL constraint and the unique compound index.
+     * Migration note: added nullable by 0007, filled by the account-issuer
+     * backfill and made NOT NULL by 0008 (the migration train in
+     * scripts/migrate.ts). Kept nullable for rows created during 1.7.0–1.7.2
+     * and for the legacy backfill; the column and its unique index are dead
+     * weight and should be dropped once every environment is past the 0008
+     * train.
      */
-    issuer: text('issuer').notNull(),
+    issuer: text('issuer'),
     accountId: text('account_id').notNull(),
     providerId: text('provider_id').notNull(),
     userId: text('user_id')
@@ -139,6 +140,9 @@ export const twoFactor = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     verified: boolean('verified').default(false).notNull(),
+    /** Added by the Better Auth 1.7 two-factor plugin. */
+    failedVerificationCount: integer('failed_verification_count').default(0),
+    lockedUntil: timestamp('locked_until'),
     createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [

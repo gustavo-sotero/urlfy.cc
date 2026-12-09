@@ -6114,9 +6114,6 @@
             "type": "string",
             "readOnly": true
           },
-          "issuer": {
-            "type": "string"
-          },
           "accountId": {
             "type": "string"
           },
@@ -6160,7 +6157,6 @@
         },
         "required": [
           "id",
-          "issuer",
           "accountId",
           "providerId",
           "userId",
@@ -17688,6 +17684,7 @@
                         "enum": [
                           "apple",
                           "atlassian",
+                          "cloudflare",
                           "cognito",
                           "discord",
                           "facebook",
@@ -17961,6 +17958,55 @@
         ],
         "parameters": [
           {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -18078,6 +18124,55 @@
           }
         ],
         "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -18232,7 +18327,24 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "disableCookieCache",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "Disable cookie cache and fetch session from database"
+            }
+          },
+          {
+            "name": "disableRefresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "Disable session refresh. Useful for checking session status, without updating the session"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -18366,7 +18478,24 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "disableCookieCache",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "Disable cookie cache and fetch session from database"
+            }
+          },
+          {
+            "name": "disableRefresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "Disable session refresh. Useful for checking session status, without updating the session"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19087,7 +19216,15 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -21402,6 +21539,7 @@
                         "enum": [
                           "apple",
                           "atlassian",
+                          "cloudflare",
                           "cognito",
                           "discord",
                           "facebook",
@@ -21672,9 +21810,6 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "issuer": {
-                        "type": "string"
-                      },
                       "accountId": {
                         "type": "string"
                       },
@@ -21693,7 +21828,6 @@
                       "providerId",
                       "createdAt",
                       "updatedAt",
-                      "issuer",
                       "accountId",
                       "userId",
                       "scopes"
@@ -22495,9 +22629,6 @@
                         "providerId": {
                           "type": "string"
                         },
-                        "issuer": {
-                          "type": "string"
-                        },
                         "accountId": {
                           "type": "string"
                         }
@@ -22505,7 +22636,6 @@
                       "required": [
                         "id",
                         "providerId",
-                        "issuer",
                         "accountId"
                       ],
                       "additionalProperties": false

@@ -64,6 +64,13 @@
       "when": 1788619563385,
       "tag": "0008_strange_clea",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796770108611,
+      "tag": "0009_soft_havok",
+      "breakpoints": true
     }
   ]
 }
