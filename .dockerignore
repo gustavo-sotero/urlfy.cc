@@ -3,22 +3,23 @@
 # ═══════════════════════════════════════════════════════════════════
 
 # Dependencies (installed fresh in container)
-node_modules/
+**/node_modules/
 .pnp
 .pnp.js
 
 # Next.js build artifacts (rebuilt in container)
-.next/
+**/.next/
 out/
 
 # Testing (not needed in production)
-coverage/
+**/coverage/
 .nyc_output/
-tests/
-*.test.ts
-*.test.tsx
-*.spec.ts
-*.spec.tsx
+**/tests/
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
 
 # Build artifacts
 dist/

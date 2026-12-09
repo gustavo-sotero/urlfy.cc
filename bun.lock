@@ -160,6 +160,7 @@
         "@urlfy/config-ts": "workspace:*",
         "babel-plugin-react-compiler": "1.0.0",
         "bun-types": "catalog:tooling",
+        "drizzle-orm": "catalog:",
         "elysia": "catalog:",
         "happy-dom": "^21.0.4",
         "picocolors": "^1.1.1",
