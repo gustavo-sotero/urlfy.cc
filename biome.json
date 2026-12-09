@@ -103,6 +103,9 @@
         "rules": {
           "suspicious": {
             "noConsole": "off"
+          },
+          "correctness": {
+            "noComponentHookFactories": "off"
           }
         }
       }
