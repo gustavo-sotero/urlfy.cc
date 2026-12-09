@@ -23,15 +23,16 @@ Feature-based backend modules implementing domain logic and HTTP controllers for
 Modules may import from two categories of shared code:
 
 ### Shared Infrastructure (allowed)
+
 These services provide cross-cutting or shared-domain concerns and are intentionally shared:
 
-| Service | Purpose | Location |
-|---------|---------|----------|
-| `cache.service` | Redis cache operations (get/set/invalidate) | `src/server/services/` |
-| `audit.service` | App-local shim to canonical audit owner | `src/server/services/` → `@urlfy/data/services/audit-log` |
-| `metrics.service` | Request/performance metrics tracking | `src/server/services/` |
-| `email.service` | App-local shim to canonical email owner | `src/server/services/` → `@urlfy/email` |
-| `sanitizer.service` | Input sanitization (server-safe plain text + URL policy) | `src/server/services/` |
+| Service             | Purpose                                                  | Location                                                  |
+| ------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| `cache.service`     | Redis cache operations (get/set/invalidate)              | `src/server/services/`                                    |
+| `audit.service`     | App-local shim to canonical audit owner                  | `src/server/services/` → `@urlfy/data/services/audit-log` |
+| `metrics.service`   | Request/performance metrics tracking                     | `src/server/services/`                                    |
+| `email.service`     | App-local shim to canonical email owner                  | `src/server/services/` → `@urlfy/email`                   |
+| `sanitizer.service` | Input sanitization (server-safe plain text + URL policy) | `src/server/services/`                                    |
 
 Shared entrypoints may also expose a narrow module-owned surface for other
 features without allowing sibling-module imports. Current examples include
@@ -39,20 +40,22 @@ features without allowing sibling-module imports. Current examples include
 `links-shared.service.ts` under `src/server/services/`.
 
 ### Domain Services (module-owned)
+
 Domain-specific logic should live inside the owning module's `services/` directory or `*.service.ts` file:
 
-| Domain | Owner Module | Examples |
-|--------|-------------|----------|
-| Link creation/update/delete | `links/` | `create-link.ts`, `update-link.ts` |
-| URL validation | `links/` (consumes `url-validator` util) | — |
-| Short code generation | `links/` (consumes `shortcode.service`) | — |
-| QR code generation | `links/` (consumes `qr.service`) | — |
-| Redirect resolution | Shared (`redirect.service`) | Used by `/r/[code]` route handler |
-| User agent parsing | Shared (`useragent.service`) | Used by analytics worker |
-| GDPR data operations | `users/` (consumes `gdpr.service`) | — |
-| Anti-abuse detection | Shared (`anti-abuse.service`) | Used by multiple modules |
+| Domain                      | Owner Module                             | Examples                           |
+| --------------------------- | ---------------------------------------- | ---------------------------------- |
+| Link creation/update/delete | `links/`                                 | `create-link.ts`, `update-link.ts` |
+| URL validation              | `links/` (consumes `url-validator` util) | —                                  |
+| Short code generation       | `links/` (consumes `shortcode.service`)  | —                                  |
+| QR code generation          | `links/` (consumes `qr.service`)         | —                                  |
+| Redirect resolution         | Shared (`redirect.service`)              | Used by `/r/[code]` route handler  |
+| User agent parsing          | Shared (`useragent.service`)             | Used by analytics worker           |
+| GDPR data operations        | `users/` (consumes `gdpr.service`)       | —                                  |
+| Anti-abuse detection        | Shared (`anti-abuse.service`)            | Used by multiple modules           |
 
 ### Rules
+
 1. **Modules must not import sibling modules directly** — not through barrels and not through internal paths.
 2. **Cross-module reuse must flow through shared entrypoints** in `src/server/services/` or `packages/*`, with the owning module remaining the canonical implementation.
 3. **Shared infrastructure services** (`src/server/services/`) should be stateless utilities or narrow re-export shims with explicit ownership.
