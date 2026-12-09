@@ -10,33 +10,33 @@
       "packages/*"
     ],
     "catalog": {
-      "@logtape/drizzle-orm": "^2.3.3",
-      "@logtape/logtape": "^2.3.3",
-      "@logtape/otel": "^2.3.3",
-      "@logtape/redaction": "^2.3.3",
-      "@opentelemetry/api": "^1.9.1",
-      "@opentelemetry/auto-instrumentations-node": "^0.80.0",
-      "@opentelemetry/exporter-logs-otlp-http": "^0.222.0",
-      "@opentelemetry/exporter-metrics-otlp-http": "^0.222.0",
-      "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
-      "@opentelemetry/resources": "^2.11.0",
-      "@opentelemetry/sdk-logs": "^0.222.0",
-      "@opentelemetry/sdk-metrics": "^2.11.0",
-      "@opentelemetry/sdk-node": "^0.222.0",
-      "@opentelemetry/semantic-conventions": "^1.43.0",
-      "better-auth": "1.7.2",
-      "drizzle-orm": "^0.45.2",
-      "elysia": "^1.4.30"
+      "@logtape/drizzle-orm": "^2.4.3",
+      "@logtape/logtape": "^2.4.3",
+      "@logtape/otel": "^2.4.3",
+      "@logtape/redaction": "^2.4.3",
+      "@opentelemetry/api": "^1.10.0",
+      "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+      "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+      "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
+      "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+      "@opentelemetry/resources": "^3.1.2",
+      "@opentelemetry/sdk-logs": "^3.1.2",
+      "@opentelemetry/sdk-metrics": "^3.1.2",
+      "@opentelemetry/sdk-node": "^0.302.0",
+      "@opentelemetry/semantic-conventions": "^1.45.0",
+      "better-auth": "1.7.30",
+      "drizzle-orm": "^0.45.4",
+      "elysia": "^1.4.32"
     },
     "catalogs": {
       "tooling": {
-        "@biomejs/biome": "2.5.12",
-        "@playwright/test": "^1.62.1",
-        "@types/bun": "^1.4.1",
+        "@biomejs/biome": "2.6.10",
+        "@playwright/test": "^1.65.2",
+        "@types/bun": "^1.4.5",
         "@types/cron": "^2.4.3",
-        "@types/node": "^26.4.1",
-        "bun-types": "^1.4.1",
-        "drizzle-kit": "^0.31.10",
+        "@types/node": "^26.6.11",
+        "bun-types": "^1.4.5",
+        "drizzle-kit": "^0.31.11",
         "typescript": "^7.0.2"
       }
     }
@@ -49,7 +49,8 @@
     "@opentelemetry/core@<2.8.0": "2.11.0",
     "@opentelemetry/propagator-jaeger@<2.9.0": "2.9.0",
     "@opentelemetry/exporter-prometheus@<0.217.0": "0.222.0",
-    "esbuild@~0.18.20": "0.25.12"
+    "esbuild@~0.18.20": "0.25.12",
+    "glob@^10.3.7": "14.0.6"
   },
   "scripts": {
     "dev:preflight": "bun run scripts/warn-local-api-dist.ts",
@@ -108,26 +109,26 @@
     "db:seed:analytics": "bun run packages/data/src/scripts/seed-analytics.ts",
     "db:validate": "bun run scripts/validate-migrations.ts",
     "db:validate:strict": "bun run scripts/validate-migrations.ts --strict",
-    "auth:generate": "bunx @better-auth/cli@1.6.11 generate --config ./apps/api/src/lib/auth.cli.ts --output ./packages/data/src/schema/initial.auth.ts --yes"
+    "auth:generate": "bunx auth@1.7.30 generate --config ./apps/api/src/lib/auth.cli.ts --output ./packages/data/src/schema/initial.auth.ts --yes"
   },
   "dependencies": {
-    "@opentelemetry/otlp-transformer": "^0.222.0",
+    "@opentelemetry/otlp-transformer": "^0.302.0",
     "@urlfy/cache": "workspace:*",
     "@urlfy/data": "workspace:*",
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.12",
-    "@playwright/test": "^1.62.1",
-    "@types/bun": "^1.4.1",
-    "@types/node": "^26.4.1",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "^1.65.2",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
     "@typescript/typescript6": "6.0.2",
-    "bun-types": "^1.4.1",
-    "dotenv-cli": "^11.0.0",
-    "drizzle-kit": "^0.31.10",
-    "lefthook": "^2.1.12",
-    "snyk": "^1.1307.0",
-    "turbo": "^2.10.12",
+    "bun-types": "^1.4.5",
+    "dotenv-cli": "^11.1.0",
+    "drizzle-kit": "^0.31.11",
+    "lefthook": "^2.3.2",
+    "snyk": "^1.1309.1",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2"
   },
   "ignoreScripts": [

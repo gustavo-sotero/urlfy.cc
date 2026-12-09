@@ -27,7 +27,7 @@
     "@urlfy/data": "workspace:*",
     "@urlfy/telemetry": "workspace:*",
     "drizzle-orm": "catalog:",
-    "postal-mime": "^3.0.0",
+    "postal-mime": "^4.0.8",
     "react": "^19.2.8",
     "resend": "^6.26.0"
   },
